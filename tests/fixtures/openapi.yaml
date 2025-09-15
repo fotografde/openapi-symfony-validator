@@ -1,0 +1,229 @@
+openapi: 3.0.1
+info:
+  title: Gotphoto API
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@gotphoto.com
+    url: https://gotphoto.com
+
+tags:
+  - name: Products
+    description: Product catalog operations
+  - name: Categories
+    description: Product category operations
+  - name: Favorite Photos
+    description: Favorite photo management operations
+
+paths:
+  /workflow-service/product:
+    get:
+      operationId: getProducts
+      summary: Get all products
+      description: Retrieve a list of available products
+      tags:
+        - Products
+      parameters:
+        - name: category
+          in: query
+          description: Filter products by category
+          schema:
+            type: string
+          example: "prints"
+        - name: page
+          in: query
+          description: Page number for pagination
+          schema:
+            type: integer
+            default: 1
+          example: 1
+        - name: limit
+          in: query
+          description: Number of items per page
+          schema:
+            type: integer
+            default: 10
+          example: 25
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Product'
+              example:
+                data:
+                  - id: 1
+                    name: "Product 1"
+                    price: 29.99
+                    description: "Description 1"
+
+  /workflow-service/favorite-photos/update-favorite-photo/{guestAccessId}/{photoId}/{role}:
+    post:
+      operationId: updateFavoritePhoto
+      summary: Update favorite photo
+      description: Updates a favorite photo for a guest access ID
+      tags:
+        - Favorite Photos
+      parameters:
+        - name: guestAccessId
+          in: path
+          required: true
+          description: Guest access identifier
+          schema:
+            type: string
+          example: "guest-abc123"
+        - name: photoId
+          in: path
+          required: true
+          description: Photo identifier
+          schema:
+            type: string
+          example: "photo-def456"
+        - name: role
+          in: path
+          required: true
+          description: User role (guest, photographer, etc.)
+          schema:
+            type: string
+          example: "guest"
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Favorite photo updated
+                  data:
+                    $ref: '#/components/schemas/FavoritePhotoUpdate'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /workflow-service/favorite-photos/get-favorite-for-access-code/{guestAccessId}:
+    get:
+      operationId: getFavoriteForAccessCode
+      summary: Get favorite photos for access code
+      description: Retrieves favorite photos for a guest access ID
+      tags:
+        - Favorite Photos
+      parameters:
+        - name: guestAccessId
+          in: path
+          required: true
+          description: Guest access identifier
+          schema:
+            type: string
+          example: "guest-xyz789"
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/FavoritePhoto'
+        '401':
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+components:
+  schemas:
+    Product:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        description:
+          type: string
+        price:
+          type: number
+          format: float
+
+    FavoritePhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Unique identifier for the favorite photo
+        photoId:
+          type: string
+          description: Photo identifier
+        guestAccessId:
+          type: string
+          description: Guest access identifier
+        role:
+          type: string
+          description: User role (guest, photographer, etc.)
+        createdAt:
+          type: string
+          format: date-time
+          description: When the favorite was created
+      example:
+        id: 1
+        photoId: "photo-123"
+        guestAccessId: "guest-456"
+        role: "guest"
+        createdAt: "2025-01-19T12:00:00Z"
+
+    FavoritePhotoUpdate:
+      type: object
+      properties:
+        guestAccessId:
+          type: string
+          description: Guest access identifier
+        photoId:
+          type: string
+          description: Photo identifier
+        role:
+          type: string
+          description: User role (guest, photographer, etc.)
+      example:
+        guestAccessId: "guest-123"
+        photoId: "photo-456"
+        role: "photographer"
+
+    Error:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: OIDC Bearer token authentication
