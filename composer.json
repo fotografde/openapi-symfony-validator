@@ -11,7 +11,7 @@
     ],
     "require": {
         "php": "^8.4",
-        "league/openapi-psr7-validator": "^0.22",
+        "league/openapi-psr7-validator": "dev-url_with_hyphen",
         "nyholm/psr7": "^1.8",
         "symfony/psr-http-message-bridge": "^6.0|^7.0",
         "symfony/yaml": "^6.0|^7.0",
@@ -49,6 +49,12 @@
             "carthage-software/mago": true
         }
     },
-    "minimum-stability": "stable",
-    "prefer-stable": true
+    "minimum-stability": "dev",
+    "prefer-stable": true,
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/GDXbsv/openapi-psr7-validator"
+        }
+    ]
 }
