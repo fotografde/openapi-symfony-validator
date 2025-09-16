@@ -7,20 +7,24 @@ namespace Gpht\OpenapiSymfonyValidator\Tests;
 use Gpht\OpenapiSymfonyValidator\OpenApiValidationTrait;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
+/** @psalm-suppress PropertyNotSetInConstructor */
 final class OpenApiValidationTest extends BaseTestCase
 {
     use OpenApiValidationTrait;
 
+    #[\Override]
     public function client(): KernelBrowser
     {
-        return self::$client;
+        return self::$client ?? throw new \RuntimeException('Client not initialized');
     }
 
+    #[\Override]
     public static function openApiPath(): string
     {
         return __DIR__ . '/fixtures/openapi.yaml';
     }
 
+    #[\Override]
     public static function apiMap(): array
     {
         return [

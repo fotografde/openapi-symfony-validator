@@ -19,6 +19,7 @@
         "symfony/browser-kit": "^6.0|^7.0"
     },
     "require-dev": {
+        "carthage-software/mago": "1.0.0-beta.15",
         "phpunit/phpunit": "^10.0|^11.0",
         "vimeo/psalm": "^7.0.0-beta11"
     },
@@ -33,13 +34,20 @@
         }
     },
     "scripts": {
+        "analyze": "./vendor/bin/mago analyze",
+        "format": "./vendor/bin/mago format",
+        "format-check": "./vendor/bin/mago format --check",
+        "lint": "./vendor/bin/mago lint",
         "psalm": "psalm",
         "psalm-baseline": "psalm --set-baseline=psalm-baseline.xml",
         "test": "phpunit"
     },
     "config": {
         "sort-packages": true,
-        "optimize-autoloader": true
+        "optimize-autoloader": true,
+        "allow-plugins": {
+            "carthage-software/mago": true
+        }
     },
     "minimum-stability": "stable",
     "prefer-stable": true

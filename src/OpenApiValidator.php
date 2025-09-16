@@ -42,13 +42,15 @@ final class OpenApiValidator
         string $openApiPath,
         array $queryParams,
         array $headers,
-        ?string $body,
+        null|string $body,
     ): void {
         $client->request($method, $actualPath, $queryParams, [], $headers, $body);
         $response = $client->getResponse();
         // Create PSR-7 request
         $request = Request::create($actualPath, $method, $queryParams, [], [], [], $body);
+        /** @psalm-suppress MixedAssignment */
         foreach ($headers as $name => $value) {
+            /** @psalm-suppress MixedArgument, MixedArgumentTypeCoercion */
             $request->headers->set($name, $value);
         }
 
@@ -71,12 +73,13 @@ final class OpenApiValidator
     /**
      * Generate test cases from OpenAPI specification.
      *
-     * @return array<string, array{string, string, string, array<string, mixed>, array<string, string>, string|null}>
+     * @return array<non-empty-string, list{string, array<array-key, string>|mixed|string, string, array<array-key, mixed>, array{Accept: 'application/json'}, null}>
      *
      * @throws ValidationFailed
      */
     public function generateTestCases(): array
     {
+        /** @psalm-suppress MixedAssignment */
         $spec = Yaml::parseFile($this->openApiSpecPath);
         $testCases = [];
 
@@ -84,52 +87,75 @@ final class OpenApiValidator
             throw new \RuntimeException('No paths found in OpenAPI spec');
         }
 
+        /** @psalm-suppress MixedAssignment, MixedArrayAccess */
         foreach ($spec['paths'] as $path => $pathData) {
+            /** @psalm-suppress MixedAssignment */
             foreach ($pathData as $method => $operationData) {
                 // Skip non-HTTP methods and extensions
-                if (!in_array(strtoupper($method), ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'])) {
+                /** @psalm-suppress MixedArgument */
+                if (!in_array(
+                    strtoupper($method),
+                    ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'],
+                    true,
+                )) {
                     continue;
                 }
 
+                /** @psalm-suppress MixedArgument */
                 $testName = sprintf('%s_%s', strtoupper($method), str_replace(['/', '-'], '_', trim($path, '/')));
 
                 // Extract query and path parameters and their examples/defaults
                 $queryParams = [];
                 $pathParams = [];
                 if (isset($operationData['parameters'])) {
+                    /** @psalm-suppress MixedAssignment, MixedArrayAccess */
                     foreach ($operationData['parameters'] as $param) {
                         $value = null;
                         if (isset($param['example'])) {
+                            /** @psalm-suppress MixedAssignment, MixedArrayAccess */
                             $value = $param['example'];
                         } elseif (isset($param['schema']['default'])) {
+                            /** @psalm-suppress MixedAssignment, MixedArrayAccess */
                             $value = $param['schema']['default'];
                         } elseif (isset($param['schema']['example'])) {
+                            /** @psalm-suppress MixedAssignment, MixedArrayAccess */
                             $value = $param['schema']['example'];
                         }
 
                         if (null === $value) {
-                            throw new ValidationFailed("'$path' is not having default or example for parameter `{$param['name']}`");
+                            /** @psalm-suppress MixedArrayAccess */
+                            throw new ValidationFailed(
+                                "'{$path}' is not having default or example for parameter `{$param['name']}`",
+                            );
                         }
 
                         if ('query' === $param['in']) {
+                            /** @psalm-suppress MixedAssignment, MixedArrayOffset, MixedArrayAccess */
                             $queryParams[$param['name']] = $value;
                         } elseif ('path' === $param['in']) {
+                            /** @psalm-suppress MixedAssignment, MixedArrayOffset, MixedArrayAccess */
                             $pathParams[$param['name']] = $value;
                         }
                     }
                 }
 
                 // Map the actual endpoint path and replace path parameters
-                isset($this->pathMappings[$path]) ?: throw new ValidationFailed("'$path' is not in the provided map");
+                if (!isset($this->pathMappings[$path])) {
+                    throw new ValidationFailed("'{$path}' is not in the provided map");
+                }
+                /** @psalm-suppress MixedAssignment */
                 $actualPath = $this->pathMappings[$path];
 
                 // Replace path parameters in both OpenAPI path and actual path
                 $resolvedOpenApiPath = $path;
+                /** @psalm-suppress MixedAssignment */
                 $resolvedActualPath = $actualPath;
 
+                /** @psalm-suppress MixedAssignment */
                 foreach ($pathParams as $paramName => $paramValue) {
-                    $placeholder = '{'.$paramName.'}';
+                    $placeholder = '{' . $paramName . '}';
                     $resolvedOpenApiPath = str_replace($placeholder, (string) $paramValue, $resolvedOpenApiPath);
+                    /** @psalm-suppress MixedArgument */
                     $resolvedActualPath = str_replace($placeholder, (string) $paramValue, $resolvedActualPath);
                 }
 
@@ -143,8 +169,8 @@ final class OpenApiValidator
                 ];
 
                 // Create additional test case with minimal params (no query params)
-                if (!empty($queryParams)) {
-                    $testCases[$testName.'_minimal'] = [
+                if ($queryParams !== []) {
+                    $testCases[$testName . '_minimal'] = [
                         strtoupper($method),
                         $resolvedActualPath,
                         $resolvedOpenApiPath,

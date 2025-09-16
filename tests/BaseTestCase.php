@@ -11,16 +11,21 @@ use Symfony\Component\HttpKernel\KernelInterface;
 
 abstract class BaseTestCase extends WebTestCase
 {
-    protected static ?KernelBrowser $client = null;
-    private $originalExceptionHandler = null;
+    protected static null|KernelBrowser $client = null;
+    /** @var \Closure|null */
+    private \Closure|null $originalExceptionHandler;
 
+    #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
 
         // Store the original exception handler
-        $this->originalExceptionHandler = set_exception_handler(null);
+        /** @var \Closure|null $handler */
+        $handler = set_exception_handler(null);
+        $this->originalExceptionHandler = $handler;
         if ($this->originalExceptionHandler !== null) {
+            /** @psalm-suppress MixedArgumentTypeCoercion */
             set_exception_handler($this->originalExceptionHandler);
         }
 
@@ -29,11 +34,13 @@ abstract class BaseTestCase extends WebTestCase
         }
     }
 
+    #[\Override]
     protected static function createKernel(array $options = []): KernelInterface
     {
         return new TestKernel('test', true);
     }
 
+    #[\Override]
     protected function tearDown(): void
     {
         // Clean up any exception handlers that may have been set during the test
@@ -41,13 +48,12 @@ abstract class BaseTestCase extends WebTestCase
 
         // Restore the original exception handler if it existed
         if ($this->originalExceptionHandler !== null) {
+            /** @psalm-suppress MixedArgumentTypeCoercion */
             set_exception_handler($this->originalExceptionHandler);
         }
 
         // Reset client state between tests
-        if (self::$client) {
-            self::$client->restart();
-        }
+        self::$client?->restart();
 
         parent::tearDown();
     }

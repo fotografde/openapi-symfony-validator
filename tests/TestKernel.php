@@ -13,10 +13,11 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Kernel;
 use Symfony\Component\Routing\Loader\Configurator\RoutingConfigurator;
 
-class TestKernel extends Kernel
+final class TestKernel extends Kernel
 {
     use MicroKernelTrait;
 
+    #[\Override]
     public function registerBundles(): iterable
     {
         return [
@@ -28,7 +29,7 @@ class TestKernel extends Kernel
     {
         $container->loadFromExtension('framework', [
             'test' => true,
-            'secret' => 'test-secret',
+            'secret' => $_ENV['APP_SECRET'] ?? 'test-secret-' . bin2hex(random_bytes(8)),
             'router' => [
                 'resource' => 'kernel::loadRoutes',
                 'type' => 'service',
@@ -38,15 +39,21 @@ class TestKernel extends Kernel
 
     protected function configureRoutes(RoutingConfigurator $routes): void
     {
-        $routes->add('get_products', '/public/product')
-            ->controller([$this, 'getProducts'])
-            ->methods(['GET']);
+        $routes->add('get_products', '/public/product')->controller([$this, 'getProducts'])->methods(['GET']);
 
-        $routes->add('update_favorite_photo', '/public/favorite-photos/update-favorite-photo/{guestAccessId}/{photoId}/{role}')
+        $routes
+            ->add(
+                'update_favorite_photo',
+                '/public/favorite-photos/update-favorite-photo/{guestAccessId}/{photoId}/{role}',
+            )
             ->controller([$this, 'updateFavoritePhoto'])
             ->methods(['POST']);
 
-        $routes->add('get_favorite_for_access_code', '/public/favorite-photos/get-favorite-for-access-code/{guestAccessId}')
+        $routes
+            ->add(
+                'get_favorite_for_access_code',
+                '/public/favorite-photos/get-favorite-for-access-code/{guestAccessId}',
+            )
             ->controller([$this, 'getFavoriteForAccessCode'])
             ->methods(['GET']);
     }

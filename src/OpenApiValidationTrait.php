@@ -21,10 +21,7 @@ trait OpenApiValidationTrait
     {
         parent::setUp();
 
-        $this->validator = new OpenApiValidator(
-            self::openApiPath(),
-            self::apiMap()
-        );
+        $this->validator = new OpenApiValidator(self::openApiPath(), self::apiMap());
     }
 
     #[DataProvider('endpointProvider')]
@@ -34,7 +31,7 @@ trait OpenApiValidationTrait
         string $openApiPath,
         array $queryParams = [],
         array $headers = [],
-        ?string $body = null,
+        null|string $body = null,
     ): void {
         $this->validator->validateRequestResponse(
             $this->client(),
@@ -43,24 +40,20 @@ trait OpenApiValidationTrait
             $openApiPath,
             $queryParams,
             $headers,
-            $body
+            $body,
         );
 
-        self::assertTrue(true);
+        static::assertTrue(true);
     }
-
 
     /**
      * Data provider that returns all endpoints to test using examples from OpenAPI spec.
      *
-     * @return array<string, array{string, string, string, array<string, mixed>, array<string, string>, string|null}>
+     * @return array<non-empty-string, list{string, array<array-key, string>|mixed|string, string, array<array-key, mixed>, array{Accept: 'application/json'}, null}>
      */
     public static function endpointProvider(): array
     {
-        $validator = new OpenApiValidator(
-            self::openApiPath(),
-            self::apiMap()
-        );
+        $validator = new OpenApiValidator(self::openApiPath(), self::apiMap());
 
         return $validator->generateTestCases();
     }
