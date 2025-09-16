@@ -1,0 +1,17 @@
+openapi: 3.0.1
+info:
+  title: Test API Without Examples
+  version: 1.0.0
+
+paths:
+  /test/path:
+    get:
+      parameters:
+        - name: missingExample
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
